@@ -6,10 +6,15 @@ import Navigation from "../components/Navigation";
 import Footer from "../components/Footer";
 import ScrollReveal from "../components/ScrollReveal";
 import ScrollToTop from "../components/ScrollToTop";
-import { upcomingShows, hasEvents } from "../data/events";
+import { activeShows, hasEvents } from "../data/events";
+import FlyerModal from "../components/FlyerModal";
 
 export default function Shows() {
-  const shows = upcomingShows;
+  const shows = activeShows;
+  const [selectedFlyer, setSelectedFlyer] = useState<{
+    src: string;
+    venue: string;
+  } | null>(null);
   const [loadedImages, setLoadedImages] = useState<Set<number>>(new Set());
 
   const handleImageLoad = (index: number) => {
@@ -46,7 +51,15 @@ export default function Shows() {
                     <div className="flex flex-col md:flex-row gap-6">
                       {/* Flyer Image */}
                       {show.flyer && (
-                        <div className="md:w-64 h-64 md:h-auto relative bg-gray-100 shrink-0 overflow-hidden">
+                        <div
+                          className="md:w-64 h-64 md:h-auto relative bg-gray-100 shrink-0 overflow-hidden cursor-pointer"
+                          onClick={() =>
+                            setSelectedFlyer({
+                              src: show.flyer!,
+                              venue: show.venue,
+                            })
+                          }
+                        >
                           {!loadedImages.has(index) && (
                             <div className="absolute inset-0 shimmer z-10" />
                           )}
@@ -214,6 +227,15 @@ export default function Shows() {
 
       <Footer />
       <ScrollToTop />
+
+      {selectedFlyer && (
+        <FlyerModal
+          isOpen={!!selectedFlyer}
+          onClose={() => setSelectedFlyer(null)}
+          flyerSrc={selectedFlyer.src}
+          venueName={selectedFlyer.venue}
+        />
+      )}
     </div>
   );
 }

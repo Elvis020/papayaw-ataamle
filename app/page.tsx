@@ -7,7 +7,7 @@ import Image from "next/image";
 import Navigation from "./components/Navigation";
 import Footer from "./components/Footer";
 import ShortPreview from "./components/ShortPreview";
-import { hasEvents, upcomingShows } from "./data/events";
+import { hasEvents, activeShows as upcomingShows } from "./data/events";
 import { stats } from "./data/stats";
 
 // Lazy load modals since they're not needed on initial render
@@ -24,7 +24,8 @@ export default function Home() {
   const [mounted, setMounted] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedVideoIndex, setSelectedVideoIndex] = useState(0);
-  const [flyerModalOpen, setFlyerModalOpen] = useState(false);
+  const [selectedFlyer, setSelectedFlyer] = useState<{ src: string; venue: string } | null>(null);
+  const homepageShows = upcomingShows.slice(0, 3);
   const heroRef = useRef<HTMLElement>(null);
   const [loadedImages, setLoadedImages] = useState<Set<string>>(new Set());
   const [carouselPaused, setCarouselPaused] = useState(false);
@@ -230,77 +231,39 @@ export default function Home() {
               </div>
 
               {hasEvents ? (
-                <button
-                  onClick={() => setFlyerModalOpen(true)}
-                  className="w-full text-left bg-white border border-gray-200 rounded-xl overflow-hidden hover:border-[var(--color-accent)] transition-colors"
-                >
-                  {upcomingShows[0].flyer && (
-                    <div className="relative h-48 bg-gray-100 overflow-hidden">
-                      {!loadedImages.has('flyer-mobile') && (
-                        <div className="absolute inset-0 shimmer z-10" />
-                      )}
-                      <Image
-                        src={upcomingShows[0].flyer}
-                        alt={`${upcomingShows[0].venue} flyer`}
-                        fill
-                        className={`object-cover transition-opacity duration-500 ${
-                          loadedImages.has('flyer-mobile') ? 'opacity-100' : 'opacity-0'
-                        }`}
-                        sizes="(max-width: 768px) 100vw, 400px"
-                        onLoad={() => handleImageLoad('flyer-mobile')}
-                      />
-                    </div>
-                  )}
-                  <div className="p-4">
-                    <h3 className="text-lg font-[family-name:var(--font-fraunces)] font-bold text-[var(--color-charcoal)] mb-1">
-                      {upcomingShows[0].venue}
-                    </h3>
-                    <div className="space-y-1.5">
-                      {upcomingShows[0].location && (
-                        <div className="flex items-center gap-2 text-sm text-[var(--color-gray)]">
-                          <svg
-                            className="w-4 h-4 text-[var(--color-accent)]"
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            stroke="currentColor"
-                          >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={2}
-                              d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
-                            />
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={2}
-                              d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
-                            />
-                          </svg>
-                          <span>{upcomingShows[0].location}</span>
+                <div className="space-y-4">
+                  {homepageShows.map((show, index) => (
+                    <button
+                      key={index}
+                      onClick={() =>
+                        show.flyer &&
+                        setSelectedFlyer({ src: show.flyer, venue: show.venue })
+                      }
+                      className="w-full text-left bg-white border border-gray-200 rounded-xl overflow-hidden hover:border-[var(--color-accent)] transition-colors"
+                    >
+                      {show.flyer && (
+                        <div className="relative h-48 bg-gray-100 overflow-hidden">
+                          {!loadedImages.has(`flyer-mobile-${index}`) && (
+                            <div className="absolute inset-0 shimmer z-10" />
+                          )}
+                          <Image
+                            src={show.flyer}
+                            alt={`${show.venue} flyer`}
+                            fill
+                            className={`object-cover transition-opacity duration-500 ${
+                              loadedImages.has(`flyer-mobile-${index}`) ? 'opacity-100' : 'opacity-0'
+                            }`}
+                            sizes="(max-width: 768px) 100vw, 400px"
+                            onLoad={() => handleImageLoad(`flyer-mobile-${index}`)}
+                          />
                         </div>
                       )}
-                      {upcomingShows[0].recurring ? (
-                        <>
-                          <div className="flex items-center gap-2 text-sm text-[var(--color-charcoal)]">
-                            <svg
-                              className="w-4 h-4 text-[var(--color-accent)]"
-                              fill="none"
-                              viewBox="0 0 24 24"
-                              stroke="currentColor"
-                            >
-                              <path
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                strokeWidth={2}
-                                d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
-                              />
-                            </svg>
-                            <span className="font-medium">
-                              {upcomingShows[0].recurring.schedule}
-                            </span>
-                          </div>
-                          {upcomingShows[0].recurring.time && (
+                      <div className="p-4">
+                        <h3 className="text-lg font-[family-name:var(--font-fraunces)] font-bold text-[var(--color-charcoal)] mb-1">
+                          {show.venue}
+                        </h3>
+                        <div className="space-y-1.5">
+                          {show.location && (
                             <div className="flex items-center gap-2 text-sm text-[var(--color-gray)]">
                               <svg
                                 className="w-4 h-4 text-[var(--color-accent)]"
@@ -312,54 +275,100 @@ export default function Home() {
                                   strokeLinecap="round"
                                   strokeLinejoin="round"
                                   strokeWidth={2}
-                                  d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+                                  d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
+                                />
+                                <path
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  strokeWidth={2}
+                                  d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
                                 />
                               </svg>
-                              <span>{upcomingShows[0].recurring.time}</span>
+                              <span>{show.location}</span>
                             </div>
                           )}
-                        </>
-                      ) : (
-                        <div className="flex items-center gap-2 text-sm text-[var(--color-charcoal)]">
-                          <svg
-                            className="w-4 h-4 text-[var(--color-accent)]"
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            stroke="currentColor"
-                          >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={2}
-                              d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
-                            />
-                          </svg>
-                          <span className="font-medium">
-                            {upcomingShows[0].date} {upcomingShows[0].year}
-                          </span>
+                          {show.recurring ? (
+                            <>
+                              <div className="flex items-center gap-2 text-sm text-[var(--color-charcoal)]">
+                                <svg
+                                  className="w-4 h-4 text-[var(--color-accent)]"
+                                  fill="none"
+                                  viewBox="0 0 24 24"
+                                  stroke="currentColor"
+                                >
+                                  <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    strokeWidth={2}
+                                    d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
+                                  />
+                                </svg>
+                                <span className="font-medium">
+                                  {show.recurring.schedule}
+                                </span>
+                              </div>
+                              {show.recurring.time && (
+                                <div className="flex items-center gap-2 text-sm text-[var(--color-gray)]">
+                                  <svg
+                                    className="w-4 h-4 text-[var(--color-accent)]"
+                                    fill="none"
+                                    viewBox="0 0 24 24"
+                                    stroke="currentColor"
+                                  >
+                                    <path
+                                      strokeLinecap="round"
+                                      strokeLinejoin="round"
+                                      strokeWidth={2}
+                                      d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+                                    />
+                                  </svg>
+                                  <span>{show.recurring.time}</span>
+                                </div>
+                              )}
+                            </>
+                          ) : (
+                            <div className="flex items-center gap-2 text-sm text-[var(--color-charcoal)]">
+                              <svg
+                                className="w-4 h-4 text-[var(--color-accent)]"
+                                fill="none"
+                                viewBox="0 0 24 24"
+                                stroke="currentColor"
+                              >
+                                <path
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  strokeWidth={2}
+                                  d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
+                                />
+                              </svg>
+                              <span className="font-medium">
+                                {show.date} {show.year}
+                              </span>
+                            </div>
+                          )}
+                          {show.rate && (
+                            <div className="flex items-center gap-2 text-sm text-[var(--color-accent)] font-semibold">
+                              <svg
+                                className="w-4 h-4"
+                                fill="none"
+                                viewBox="0 0 24 24"
+                                stroke="currentColor"
+                              >
+                                <path
+                                  strokeLinecap="round"
+                                  strokeLinejoin="round"
+                                  strokeWidth={2}
+                                  d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z"
+                                />
+                              </svg>
+                              <span>{show.rate}</span>
+                            </div>
+                          )}
                         </div>
-                      )}
-                      {upcomingShows[0].rate && (
-                        <div className="flex items-center gap-2 text-sm text-[var(--color-accent)] font-semibold">
-                          <svg
-                            className="w-4 h-4"
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            stroke="currentColor"
-                          >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={2}
-                              d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z"
-                            />
-                          </svg>
-                          <span>{upcomingShows[0].rate}</span>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </button>
+                      </div>
+                    </button>
+                  ))}
+                </div>
               ) : (
                 <div className="bg-[var(--color-light-gray)] rounded-xl p-6 text-center">
                   <div className="w-12 h-12 rounded-full bg-[var(--color-charcoal)]/10 flex items-center justify-center mx-auto mb-3">
@@ -792,66 +801,105 @@ export default function Home() {
                   </div>
 
                   {hasEvents ? (
-                    <button
-                      onClick={() => setFlyerModalOpen(true)}
-                      className="w-full text-left bg-white border border-gray-200 rounded-lg overflow-hidden hover:border-[var(--color-accent)] transition-colors"
-                    >
-                      <div className="grid md:grid-cols-2 gap-8">
-                        {/* Flyer */}
-                        {upcomingShows[0].flyer && (
-                          <div className="relative h-96 bg-gray-100 overflow-hidden">
-                            {!loadedImages.has('flyer-desktop') && (
-                              <div className="absolute inset-0 shimmer z-10" />
-                            )}
-                            <Image
-                              src={upcomingShows[0].flyer}
-                              alt={`${upcomingShows[0].venue} flyer`}
-                              fill
-                              className={`object-cover transition-opacity duration-500 ${
-                                loadedImages.has('flyer-desktop') ? 'opacity-100' : 'opacity-0'
-                              }`}
-                              sizes="(max-width: 768px) 100vw, 50vw"
-                              onLoad={() => handleImageLoad('flyer-desktop')}
-                            />
-                          </div>
-                        )}
-
-                        {/* Details */}
-                        <div className="p-8 flex flex-col justify-center">
-                          <h3 className="text-3xl font-[family-name:var(--font-fraunces)] font-bold text-[var(--color-charcoal)] mb-3">
-                            {upcomingShows[0].venue}
-                          </h3>
-
-                          <div className="space-y-3 mb-8">
-                            {upcomingShows[0].location && (
-                              <div className="flex items-center gap-3 text-lg text-[var(--color-gray)]">
-                                <svg
-                                  className="w-6 h-6 text-[var(--color-accent)]"
-                                  fill="none"
-                                  viewBox="0 0 24 24"
-                                  stroke="currentColor"
-                                >
-                                  <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    strokeWidth={2}
-                                    d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
-                                  />
-                                  <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    strokeWidth={2}
-                                    d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
-                                  />
-                                </svg>
-                                <span>{upcomingShows[0].location}</span>
-                              </div>
-                            )}
-                            {upcomingShows[0].recurring ? (
-                              <>
-                                <div className="flex items-center gap-3 text-lg text-[var(--color-charcoal)]">
+                    <div className="grid md:grid-cols-3 gap-6">
+                      {homepageShows.map((show, index) => (
+                        <button
+                          key={index}
+                          onClick={() =>
+                            show.flyer &&
+                            setSelectedFlyer({ src: show.flyer, venue: show.venue })
+                          }
+                          className="w-full text-left bg-white border border-gray-200 rounded-lg overflow-hidden hover:border-[var(--color-accent)] transition-colors"
+                        >
+                          {show.flyer && (
+                            <div className="relative h-64 bg-gray-100 overflow-hidden">
+                              {!loadedImages.has(`flyer-desktop-${index}`) && (
+                                <div className="absolute inset-0 shimmer z-10" />
+                              )}
+                              <Image
+                                src={show.flyer}
+                                alt={`${show.venue} flyer`}
+                                fill
+                                className={`object-cover transition-opacity duration-500 ${
+                                  loadedImages.has(`flyer-desktop-${index}`) ? 'opacity-100' : 'opacity-0'
+                                }`}
+                                sizes="(max-width: 768px) 100vw, 33vw"
+                                onLoad={() => handleImageLoad(`flyer-desktop-${index}`)}
+                              />
+                            </div>
+                          )}
+                          <div className="p-6 flex flex-col justify-center">
+                            <h3 className="text-xl font-[family-name:var(--font-fraunces)] font-bold text-[var(--color-charcoal)] mb-2">
+                              {show.venue}
+                            </h3>
+                            <div className="space-y-2">
+                              {show.location && (
+                                <div className="flex items-center gap-2 text-sm text-[var(--color-gray)]">
                                   <svg
-                                    className="w-6 h-6 text-[var(--color-accent)]"
+                                    className="w-5 h-5 text-[var(--color-accent)] shrink-0"
+                                    fill="none"
+                                    viewBox="0 0 24 24"
+                                    stroke="currentColor"
+                                  >
+                                    <path
+                                      strokeLinecap="round"
+                                      strokeLinejoin="round"
+                                      strokeWidth={2}
+                                      d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
+                                    />
+                                    <path
+                                      strokeLinecap="round"
+                                      strokeLinejoin="round"
+                                      strokeWidth={2}
+                                      d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
+                                    />
+                                  </svg>
+                                  <span>{show.location}</span>
+                                </div>
+                              )}
+                              {show.recurring ? (
+                                <>
+                                  <div className="flex items-center gap-2 text-sm text-[var(--color-charcoal)]">
+                                    <svg
+                                      className="w-5 h-5 text-[var(--color-accent)] shrink-0"
+                                      fill="none"
+                                      viewBox="0 0 24 24"
+                                      stroke="currentColor"
+                                    >
+                                      <path
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                        strokeWidth={2}
+                                        d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
+                                      />
+                                    </svg>
+                                    <span className="font-medium">
+                                      {show.recurring.schedule}
+                                    </span>
+                                  </div>
+                                  {show.recurring.time && (
+                                    <div className="flex items-center gap-2 text-sm text-[var(--color-gray)]">
+                                      <svg
+                                        className="w-5 h-5 text-[var(--color-accent)] shrink-0"
+                                        fill="none"
+                                        viewBox="0 0 24 24"
+                                        stroke="currentColor"
+                                      >
+                                        <path
+                                          strokeLinecap="round"
+                                          strokeLinejoin="round"
+                                          strokeWidth={2}
+                                          d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+                                        />
+                                      </svg>
+                                      <span>{show.recurring.time}</span>
+                                    </div>
+                                  )}
+                                </>
+                              ) : (
+                                <div className="flex items-center gap-2 text-sm text-[var(--color-charcoal)]">
+                                  <svg
+                                    className="w-5 h-5 text-[var(--color-accent)] shrink-0"
                                     fill="none"
                                     viewBox="0 0 24 24"
                                     stroke="currentColor"
@@ -863,71 +911,34 @@ export default function Home() {
                                       d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
                                     />
                                   </svg>
-                                  <span className="font-semibold">
-                                    {upcomingShows[0].recurring.schedule}
+                                  <span className="font-medium">
+                                    {show.date} {show.year}
                                   </span>
                                 </div>
-                                {upcomingShows[0].recurring.time && (
-                                  <div className="flex items-center gap-3 text-lg text-[var(--color-gray)]">
-                                    <svg
-                                      className="w-6 h-6 text-[var(--color-accent)]"
-                                      fill="none"
-                                      viewBox="0 0 24 24"
-                                      stroke="currentColor"
-                                    >
-                                      <path
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                        strokeWidth={2}
-                                        d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
-                                      />
-                                    </svg>
-                                    <span>{upcomingShows[0].recurring.time}</span>
-                                  </div>
-                                )}
-                              </>
-                            ) : (
-                              <div className="flex items-center gap-3 text-lg text-[var(--color-charcoal)]">
-                                <svg
-                                  className="w-6 h-6 text-[var(--color-accent)]"
-                                  fill="none"
-                                  viewBox="0 0 24 24"
-                                  stroke="currentColor"
-                                >
-                                  <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    strokeWidth={2}
-                                    d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
-                                  />
-                                </svg>
-                                <span className="font-semibold">
-                                  {upcomingShows[0].date} {upcomingShows[0].year}
-                                </span>
-                              </div>
-                            )}
-                            {upcomingShows[0].rate && (
-                              <div className="flex items-center gap-3 text-lg text-[var(--color-accent)] font-semibold">
-                                <svg
-                                  className="w-6 h-6"
-                                  fill="none"
-                                  viewBox="0 0 24 24"
-                                  stroke="currentColor"
-                                >
-                                  <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    strokeWidth={2}
-                                    d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z"
-                                  />
-                                </svg>
-                                <span>{upcomingShows[0].rate}</span>
-                              </div>
-                            )}
+                              )}
+                              {show.rate && (
+                                <div className="flex items-center gap-2 text-sm text-[var(--color-accent)] font-semibold">
+                                  <svg
+                                    className="w-5 h-5 shrink-0"
+                                    fill="none"
+                                    viewBox="0 0 24 24"
+                                    stroke="currentColor"
+                                  >
+                                    <path
+                                      strokeLinecap="round"
+                                      strokeLinejoin="round"
+                                      strokeWidth={2}
+                                      d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z"
+                                    />
+                                  </svg>
+                                  <span>{show.rate}</span>
+                                </div>
+                              )}
+                            </div>
                           </div>
-                        </div>
-                      </div>
-                    </button>
+                        </button>
+                      ))}
+                    </div>
                   ) : (
                     <div className="bg-white border border-gray-200 rounded-lg p-12 text-center">
                       <div className="w-16 h-16 rounded-full bg-[var(--color-charcoal)]/10 flex items-center justify-center mx-auto mb-4">
@@ -1204,12 +1215,12 @@ export default function Home() {
       `}</style>
 
       {/* Flyer Modal */}
-      {hasEvents && upcomingShows[0].flyer && (
+      {selectedFlyer && (
         <FlyerModal
-          isOpen={flyerModalOpen}
-          onClose={() => setFlyerModalOpen(false)}
-          flyerSrc={upcomingShows[0].flyer}
-          venueName={upcomingShows[0].venue}
+          isOpen={!!selectedFlyer}
+          onClose={() => setSelectedFlyer(null)}
+          flyerSrc={selectedFlyer.src}
+          venueName={selectedFlyer.venue}
         />
       )}
 
