@@ -6,5 +6,5 @@ Allow: /
 # Sitemap
 Sitemap: https://papayawataamle.com/sitemap.xml
 
-# Disallow admin or private paths (if any)
-Disallow: /api/
+# The site editor
+Disallow: /studio
