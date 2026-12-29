@@ -42,8 +42,8 @@ On Windows, if PowerShell says "running scripts is disabled on this system", typ
    npm run cms:seed
    ```
 
-5. In Vercel, add `NEXT_PUBLIC_SANITY_PROJECT_ID` and `NEXT_PUBLIC_SANITY_DATASET`
-   under Settings, Environment Variables, then redeploy.
+5. Put the same project ID in `sanity/env.ts` and push. The live site uses it, so nothing
+   needs setting in Vercel.
 
 6. Invite Papa Yaw at [sanity.io/manage](https://www.sanity.io/manage), under Members.
 
